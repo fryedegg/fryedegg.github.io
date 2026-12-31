@@ -66,6 +66,34 @@
   async function logout(){try{await request('/api/auth/logout',{method:'POST',body:'{}'});}finally{clearAuth();if(refreshing)await refreshing;await refresh();}}
   async function upload(file){if(role==='public')throw new Error('Sign in before uploading a recording.');if(file.size>50*1024*1024)throw new Error('Recordings must be 50 MiB or smaller.');return request('/api/files',{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file,signal:AbortSignal.timeout(300000)});}
   async function unlockRecaps(password){const started=generation;if(role!=='dm')throw new Error('Sign in as Dungeon Master first.');const result=await request('/api/recaps/unlock',{method:'POST',body:JSON.stringify({password})});if(started!==generation||role!=='dm')throw new Error('Your access changed. Sign in again.');recapTicket=result.ticket;return request('/api/recaps',{headers:{'X-Recap-Unlock':recapTicket}});}
+  // The protected archive has a second unlock and its own file store. Never use /api/files or shared docs.
+  async function importPrivateRecap(entry,audio) {
+    const started=generation,ticket=recapTicket;
+    function check(){
+      if(!ticket||generation!==started||ticket!==recapTicket||role!=='dm')throw Error('Unlock the DM archive again.');
+    }
+    const call=async(path,opts={})=>{
+      check();
+      const result=await request('/api/recaps'+path,{...opts,headers:{...opts.headers,'X-Recap-Unlock':ticket}});
+      check();return result;
+    };
+    const {document:doc}=await call('');
+    if(!Number.isInteger(doc?.version)||!Array.isArray(doc?.data?.entries))throw Error('Unable to read the current archive. Nothing was added.');
+    if(doc.data.entries.some(item=>item.id===entry.id||item.session===entry.session))throw Error('This session is already in the archive. No changes made.');
+    const file=await call('/files',{method:'POST',body:audio,headers:{'Content-Type':'audio/mpeg','X-File-Name':encodeURIComponent(entry.fileName)},signal:AbortSignal.timeout(300000)});
+    const fileId=file?.id || file?.file?.id;
+    if(!fileId)throw Error('The protected upload returned no recording reference.');
+    const data={...doc.data,entries:[{...entry,fileId},...doc.data.entries]};
+    await call('',{method:'PUT',body:JSON.stringify({version:doc.version,data})});
+    const {document:saved}=await call('');
+    const found=saved?.data?.entries?.find(item=>item.id===entry.id&&item.fileId===fileId);
+    if(!found||found.text!==entry.text)throw Error('Save could not be verified. Lock and reopen the archive before trying again.');
+    const checkAudio=await recapAudio(fileId);
+    check();
+    if(checkAudio.size!==audio.size)throw Error('The archive saved the entry but the recording size does not match.');
+    return saved.data.entries;
+  }
+
   async function recapAudio(id){
     if(role!=='dm'||!recapTicket)throw new Error('Unlock the private recap first.');const started=generation,ticket=recapTicket;
     const response=await fetch(API+'/api/recaps/files/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+session.token,'X-Recap-Unlock':ticket},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(90000)});
@@ -97,7 +125,7 @@
     document.getElementById('accessSignout').onclick=async()=>{await logout();dialog.close();};
     document.getElementById('accessUpgrade').onclick=()=>signIn('dm');updateAccess();
   }
-  window.CampaignSync={get role(){return role;},get online(){return online;},get name(){return name;},canEdit:()=>role!=='public',canDM:()=>role==='dm',get:(key,fallback)=>copy(documents[key]?.data??fallback),version:key=>documents[key]?.version||0,save,refresh,signIn,logout,passwordField,upload,unlockRecaps,recapAudio,lockRecaps:()=>{recapTicket=null;},fileURL:async id=>(await request('/api/files/'+encodeURIComponent(id)+'/url')).url,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},history:key=>request('/api/history?key='+encodeURIComponent(key)),revokeParty:()=>request('/api/auth/revoke',{method:'POST',body:'{}'})};
+  window.CampaignSync={get role(){return role;},get online(){return online;},get name(){return name;},canEdit:()=>role!=='public',canDM:()=>role==='dm',get:(key,fallback)=>copy(documents[key]?.data??fallback),version:key=>documents[key]?.version||0,save,refresh,signIn,logout,passwordField,upload,unlockRecaps,importPrivateRecap,recapAudio,lockRecaps:()=>{recapTicket=null;},fileURL:async id=>(await request('/api/files/'+encodeURIComponent(id)+'/url')).url,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},history:key=>request('/api/history?key='+encodeURIComponent(key)),revokeParty:()=>request('/api/auth/revoke',{method:'POST',body:'{}'})};
   install();window.CampaignSync.ready=refresh();
   setInterval(()=>{if(!document.hidden&&!pending.size)refresh();},15000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});

@@ -1238,6 +1238,28 @@ window.CAMPAIGN_DATA = {
         "Johnny gave the party official Corno Spezzato codpieces, which identify them as members to any Spezzato.",
         "Fival came through the Maw when the Shattering scattered his world: a moment here, about ten years for him. His bounty is 50,000 credits per head for the remaining members of Suspiciously Viscous, or 100,000 per head for the complete set. Lead: Papa Emeritus’s island resort on Aurelia. Fival arranged transport back to the ship at Port Vesper."
       ]
+    },
+    {
+      "num": "S18",
+      "crew": "c2",
+      "title": "Not Inception",
+      "where": {
+        "id": "straleon",
+        "label": "Nocturne 13 · Inside the Weave Drift"
+      },
+      "summary": "The ride back to Port Vesper was still part of <strong>Johnny Silver Hog’s Drift</strong>. A stranger called <strong>Mr. G</strong> took the wheel and offered the crew five minutes of privacy. He needed Johnny to give up Champ’s location willingly. To make that happen, the crew went back to the day Fival made his sacrifice at Brindol.",
+      "image": "media/art/s17-01b-johnny-silver-hogs-private-quarters.webp",
+      "moments": [
+        "At an intersection, a stranger punched the driver clear out the other side of the vehicle, hopped in and activated a coda crystal. He had traced the crew’s signature through the Drift. He would give them only two names. His own, Mr. G, and the name of the person he wanted found. Champ.",
+        "Back in Johnny’s quarters, the crew kept him busy while Lor used Mr. G’s protocol crystal to take control of the Drift. Asra’s decision to hang dong nearly blew the distraction. The others calmed Johnny long enough for Lor to finish and Mr. G to knock him unconscious with another crystal.",
+        "In a staging construct, Mr. G explained the Undertow. Change a memory just enough for Johnny to believe one principle had always been his own. <em>“To protect and save the defenseless no matter the cost.”</em> If his subconscious noticed, the crew would lose control.",
+        "Before the Shattering, with Azul Khul about to attack Brindol, a frightened young Fival faced a sacrifice that would help turn him into the Hog Father. Lor held the Drift steady. 5p0r3 built grandstands at the site and filled them with citizens ready to cheer Fival on.",
+        "Aelyn, the Needle, approached Fival as a fellow member of the clergy. Asra, the Mask, wore the face of his mentor, Brother Theodrick. Together they convinced him that what he was about to lose was the greatest gift he could give the city. By the time he made the sacrifice, he was glad to do it.",
+        "The test came in a reconstruction of Johnny’s present-day quarters. Lor and 5p0r3 kept it stable while Aelyn and Asra appealed to Johnny at the bar. Rook, whom Ghost calls Brook, timed a <em>Suggestion</em> of twenty-five words or fewer. Johnny formed a ball of arcane energy and handed it to 5p0r3.",
+        "Then Rook let slip that they were still inside the Drift. Johnny’s subconscious reacted faster than Lor and 5p0r3 could contain it. Ten Corno Spezzato projections, codpieces on full display, caught the crew by surprise and opened fire.",
+        "The crew dropped all ten. <em>Hold Monster</em> pinned Johnny long enough for Mr. G to knock him out again with one last protocol hack.",
+        "Champ’s body was on <strong>Noctara</strong>. The ball in 5p0r3’s hands held the exact coordinates of Champ’s neural presence in the Weave. Mr. G asked the crew to go in after him."
+      ]
     }
   ],
   "C1_LOG": [

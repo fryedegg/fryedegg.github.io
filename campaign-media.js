@@ -1777,6 +1777,17 @@ window.CAMPAIGN_MEDIA = {
       "setting": "Nocturne 13 · Johnny Silver Hog’s private quarters"
     },
     {
+      "id": "s18",
+      "title": "Session 18 · Not Inception",
+      "kind": "recap",
+      "session": 18,
+      "date": "November 15, 2026",
+      "src": "media/ghost/s18.mp3",
+      "original": "S18 - Not Inception.mp3",
+      "location": "straleon",
+      "setting": "The Weave Drift · Brindol and Johnny Silver Hog’s quarters"
+    },
+    {
       "id": "aelyn",
       "title": "Aelyn, Aelyn, I need you…",
       "kind": "rant",
