@@ -24,15 +24,23 @@ window.createPrivateGhost=function(ctx){
     try{
       status.textContent='Checking recording…';
       if(file.size>70*1024*1024)throw Error('Recap package exceeds the size limit.');
-      const info=JSON.parse(await file.text());
+      const info=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
       const {sessionNumber:n,title,text,sourceTranscript,description,duration,mp3}=info;
-      if(info.format!=='ghost-recap-v1'||!Number.isSafeInteger(n)||n<1||!Number.isFinite(duration)||duration<=0||typeof mp3!=='string'||![title,text,sourceTranscript,description].every(t=>typeof t==='string'&&t.trim().length))throw Error('Choose a complete Ghost recap package.');
-      const bytes=Uint8Array.from(atob(mp3),ch=>ch.charCodeAt(0));
-      if(bytes.length<1000||bytes.length>50*1024*1024||!(bytes[0]===255&&(bytes[1]&224)===224||bytes[0]===73&&bytes[1]===68&&bytes[2]===51))throw Error('A valid MP3 is required.');
-      const entry={id:'s'+n,session:'Session '+n,title,text,sourceTranscript,description,duration,fileName:'ghost-s'+n+'.mp3'};
+      if(!Number.isSafeInteger(n)||n<1||!Number.isFinite(duration)||duration<=0||![title,text,sourceTranscript,description].every(t=>typeof t==='string'&&t.trim().length))throw Error('Choose a complete Ghost recap package.');
+      let audio=null,link=null;
+      if(info.format==='ghost-recap-link-v1'&&/^[\w-]{1,128}$/.test(info.fileId||'')&&/^[0-9a-f]{64}$/.test(info.sha256||'')){
+        link={id:info.fileId,sha256:info.sha256};
+      }else if(info.format==='ghost-recap-v1'&&typeof mp3==='string'){
+        const bytes=Uint8Array.from(atob(mp3),ch=>ch.charCodeAt(0));
+        if(bytes.length<1000||bytes.length>50*1024*1024||!(bytes[0]===255&&(bytes[1]&224)===224||bytes[0]===73&&bytes[1]===68&&bytes[2]===51))throw Error('A valid MP3 is required.');
+        audio=new Blob([bytes],{type:'audio/mpeg'});
+      }else throw Error('Choose a Ghost recap package or a verified private recording reference.');
+      const entry={id:'s'+n,session:'S'+n,title,text,sourceTranscript,description,duration,fileName:'ghost-s'+n+'.mp3'};
+      if(typeof info.date==='string')entry.date=info.date;
+      if(Array.isArray(info.chapters))entry.chapters=info.chapters.filter(c=>Number.isFinite(c?.start)&&c.start>=0&&c.start<duration&&typeof c.title==='string').map(c=>({title:c.title,start:c.start}));
       if(version!==epoch||!unlocked||!S.canDM())return;
       status.textContent='Saving to the private archive and verifying playback…';
-      const verified=await S.importPrivateRecap(entry,new Blob([bytes],{type:'audio/mpeg'}));
+      const verified=await S.importPrivateRecap(entry,audio,link);
       if(version!==epoch||!unlocked||!S.canDM())return;
       entries=verified;root.innerHTML=body();
       root.querySelector('[data-gv-feedback]').textContent='Private recording saved. Audio and transcript verified.';

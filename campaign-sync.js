@@ -67,7 +67,7 @@
   async function upload(file){if(role==='public')throw new Error('Sign in before uploading a recording.');if(file.size>50*1024*1024)throw new Error('Recordings must be 50 MiB or smaller.');return request('/api/files',{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file,signal:AbortSignal.timeout(300000)});}
   async function unlockRecaps(password){const started=generation;if(role!=='dm')throw new Error('Sign in as Dungeon Master first.');const result=await request('/api/recaps/unlock',{method:'POST',body:JSON.stringify({password})});if(started!==generation||role!=='dm')throw new Error('Your access changed. Sign in again.');recapTicket=result.ticket;return request('/api/recaps',{headers:{'X-Recap-Unlock':recapTicket}});}
   // The protected archive has a second unlock and its own file store. Never use /api/files or shared docs.
-  async function importPrivateRecap(entry,audio) {
+  async function importPrivateRecap(entry,audio,link) {
     const started=generation,ticket=recapTicket;
     function check(){
       if(!ticket||generation!==started||ticket!==recapTicket||role!=='dm')throw Error('Unlock the DM archive again.');
@@ -80,17 +80,24 @@
     const {document:doc}=await call('');
     if(!Number.isInteger(doc?.version)||!Array.isArray(doc?.data?.entries))throw Error('Unable to read the current archive. Nothing was added.');
     if(doc.data.entries.some(item=>item.id===entry.id||item.session===entry.session))throw Error('This session is already in the archive. No changes made.');
-    const file=await call('/files',{method:'POST',body:audio,headers:{'Content-Type':'audio/mpeg','X-File-Name':encodeURIComponent(entry.fileName)},signal:AbortSignal.timeout(300000)});
+    const hash=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const expected=link ? link.sha256 : await hash(audio);
+    const file=link || await call('/files',{method:'POST',body:audio,headers:{'Content-Type':'audio/mpeg','X-File-Name':encodeURIComponent(entry.fileName)},signal:AbortSignal.timeout(300000)});
     const fileId=file?.id || file?.file?.id;
     if(!fileId)throw Error('The protected upload returned no recording reference.');
+    check();
+    const archived=await recapAudio(fileId);
+    if(await hash(archived)!==expected)throw Error('The protected recording does not match the original. The archive list was not changed.');
+    check();
     const data={...doc.data,entries:[{...entry,fileId},...doc.data.entries]};
-    await call('',{method:'PUT',body:JSON.stringify({version:doc.version,data})});
+    // Use the versioned document writer without putting this response in the normal state cache.
+    await request('/api/docs/'+encodeURIComponent('dm:recaps'),{
+      method:'PUT',headers:{'X-Recap-Unlock':ticket},body:JSON.stringify({version:doc.version,data})
+    });
+    check();
     const {document:saved}=await call('');
     const found=saved?.data?.entries?.find(item=>item.id===entry.id&&item.fileId===fileId);
-    if(!found||found.text!==entry.text)throw Error('Save could not be verified. Lock and reopen the archive before trying again.');
-    const checkAudio=await recapAudio(fileId);
-    check();
-    if(checkAudio.size!==audio.size)throw Error('The archive saved the entry but the recording size does not match.');
+    if(!found||found.text!==entry.text||found.sourceTranscript!==entry.sourceTranscript||found.title!==entry.title)throw Error('Save could not be verified. Lock and reopen the archive before trying again.');
     return saved.data.entries;
   }
 
